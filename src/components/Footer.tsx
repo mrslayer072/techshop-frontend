@@ -3,14 +3,7 @@
 import Link from "next/link";
 import Logo from "./Logo";
 import { Instagram, Twitter, Send } from "lucide-react";
-
-const usefulLinks = [
-  { name: "موبایل", href: "/products?category=mobiles" },
-  { name: "لپ‌تاپ", href: "/products?category=laptops" },
-  { name: "هدفون", href: "/products?category=headphones" },
-  { name: "تبلت", href: "/products?category=tablets" },
-  { name: "لوازم جانبی", href: "/products?category=accessories" },
-];
+import { CATEGORIES } from "@/data/categories";
 
 export default function Footer() {
   return (
@@ -32,10 +25,10 @@ export default function Footer() {
           <div>
             <h3 className="font-bold text-fg-primary mb-4">لینک‌های مفید</h3>
             <ul className="space-y-2.5">
-              {usefulLinks.map((link) => (
-                <li key={link.href}>
+              {CATEGORIES.map((link) => (
+                <li key={link.slug}>
                   <Link
-                    href={link.href}
+                    href={`/products?category=${link.slug}`}
                     className="text-sm text-fg-secondary hover:text-accent-text transition-colors"
                   >
                     {link.name}

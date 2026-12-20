@@ -2,28 +2,10 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import {
-  X,
-  ChevronDown,
-  Smartphone,
-  Laptop,
-  Headphones,
-  Tablet,
-  Plug,
-  LogIn,
-  LogOut,
-  User as UserIcon,
-} from "lucide-react";
+import { X, ChevronDown, LogIn, LogOut, User as UserIcon } from "lucide-react";
 import { useState, useEffect } from "react";
 import { useAuth } from "@/context/AuthContext";
-
-const CATEGORIES = [
-  { slug: "mobiles", name: "موبایل", Icon: Smartphone },
-  { slug: "laptops", name: "لپ‌تاپ", Icon: Laptop },
-  { slug: "headphones", name: "هدفون", Icon: Headphones },
-  { slug: "tablets", name: "تبلت", Icon: Tablet },
-  { slug: "accessories", name: "لوازم جانبی", Icon: Plug },
-];
+import { CATEGORIES } from "@/data/categories";
 
 export default function MobileMenu({
   isOpen,
@@ -37,11 +19,17 @@ export default function MobileMenu({
   const router = useRouter();
 
   useEffect(() => {
-    document.body.style.overflow = isOpen ? "hidden" : "";
+    if (!isOpen) return;
+    const handleKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onClose();
+    };
+    document.addEventListener("keydown", handleKey);
+    document.body.style.overflow = "hidden";
     return () => {
+      document.removeEventListener("keydown", handleKey);
       document.body.style.overflow = "";
     };
-  }, [isOpen]);
+  }, [isOpen, onClose]);
 
   const handleLogout = async () => {
     onClose();
@@ -58,6 +46,7 @@ export default function MobileMenu({
       />
       {/* drawer */}
       <div
+        inert={!isOpen}
         className={`fixed top-0 right-0 h-full w-[300px] max-w-[85vw] bg-bg-elevated z-50 shadow-2xl transition-transform duration-300 ${isOpen ? "translate-x-0" : "translate-x-full"} flex flex-col`}
       >
         <div className="flex items-center justify-between px-4 py-4 border-b border-line">

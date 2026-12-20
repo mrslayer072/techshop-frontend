@@ -10,9 +10,10 @@ export async function generateStaticParams() {
 export default async function ProductDetailPage({
   params,
 }: {
-  params: { id: string };
+  params: Promise<{ id: string }>;
 }) {
-  const product = await getProductById(params.id);
+  const { id } = await params;
+  const product = await getProductById(id);
   if (!product) notFound();
   return <ProductDetail product={product} />;
 }

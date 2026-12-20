@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useEffect, useState, useCallback } from "react";
+import { Suspense, useState, useCallback } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { Search, SlidersHorizontal } from "lucide-react";
 import { getProducts } from "@/lib/api";
@@ -8,7 +8,8 @@ import ProductGrid from "@/components/ProductGrid";
 import ProductFilters from "@/components/ProductFilters";
 import ProductSort from "@/components/ProductSort";
 import { toPersianDigits } from "@/lib/utils";
-import type { Product, SortBy } from "@/types";
+import { CATEGORIES } from "@/data/categories";
+import type { SortBy } from "@/types";
 
 function ProductsInner() {
   const params = useSearchParams();
@@ -18,29 +19,15 @@ function ProductsInner() {
   const searchParam = params.get("search") ?? "";
   const discountParam = params.get("discount") === "true";
 
-  const [products, setProducts] = useState<Product[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [searchInput, setSearchInput] = useState(searchParam);
   const [sort, setSort] = useState<SortBy>("newest");
   const [filtersOpen, setFiltersOpen] = useState(false);
 
-  // Sync search input when URL param changes
-  useEffect(() => {
-    setSearchInput(searchParam);
-  }, [searchParam]);
-
-  useEffect(() => {
-    setLoading(true);
-    getProducts({
-      category: categoryParam || undefined,
-      search: searchParam || undefined,
-      discountOnly: discountParam || undefined,
-      sortBy: sort,
-    }).then((data) => {
-      setProducts(data);
-      setLoading(false);
-    });
-  }, [categoryParam, searchParam, discountParam, sort]);
+  const products = getProducts({
+    category: categoryParam,
+    search: searchParam,
+    discountOnly: discountParam,
+    sortBy: sort,
+  });
 
   const updateQuery = useCallback(
     (updates: Record<string, string | null>) => {
@@ -60,21 +47,16 @@ function ProductsInner() {
   const handleDiscountChange = (val: boolean) =>
     updateQuery({ discount: val ? "true" : null });
 
-  const handleSearchSubmit = (e: React.FormEvent) => {
+  const handleSearchSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    updateQuery({ search: searchInput.trim() || null });
+    const data = new FormData(e.currentTarget);
+    updateQuery({ search: String(data.get("search") ?? "").trim() });
   };
 
   const titleParts: string[] = [];
   if (categoryParam) {
-    const map: Record<string, string> = {
-      mobiles: "موبایل",
-      laptops: "لپ‌تاپ",
-      headphones: "هدفون",
-      tablets: "تبلت",
-      accessories: "لوازم جانبی",
-    };
-    titleParts.push(map[categoryParam] ?? "محصولات");
+    const category = CATEGORIES.find((c) => c.slug === categoryParam);
+    titleParts.push(category?.name ?? "محصولات");
   }
   if (discountParam) titleParts.push("تخفیف‌دار");
   if (searchParam) titleParts.push(`"${searchParam}"`);
@@ -97,7 +79,7 @@ function ProductsInner() {
         {/* Main */}
         <div className="flex-1 min-w-0">
           <div className="mb-5">
-            <h1 className="text-2xl font-bold text-fg-primary mb-1">
+            <h1 className="text-2xl font-bold text-fg-primary mb-1 break-words">
               {pageTitle}
             </h1>
             <p className="text-sm text-fg-muted tabular">
@@ -114,8 +96,9 @@ function ProductsInner() {
               />
               <input
                 type="text"
-                value={searchInput}
-                onChange={(e) => setSearchInput(e.target.value)}
+                key={searchParam}
+                name="search"
+                defaultValue={searchParam}
                 placeholder="جستجو در محصولات..."
                 className="w-full bg-search border border-line rounded-xl pr-10 pl-4 py-2.5 text-sm text-fg-primary outline-none focus:border-accent transition-colors placeholder:text-fg-muted"
               />
@@ -134,15 +117,7 @@ function ProductsInner() {
           </div>
 
           {/* Grid */}
-          {loading ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
-              {Array.from({ length: 8 }).map((_, i) => (
-                <div key={i} className="rounded-2xl h-[380px] shimmer" />
-              ))}
-            </div>
-          ) : (
-            <ProductGrid products={products} />
-          )}
+          <ProductGrid products={products} />
         </div>
       </div>
     </div>

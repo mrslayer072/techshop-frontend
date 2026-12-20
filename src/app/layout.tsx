@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Vazirmatn } from "next/font/google";
+import "@fontsource-variable/vazirmatn";
 import "./globals.css";
 import { ThemeProvider } from "@/context/ThemeContext";
 import { AuthProvider } from "@/context/AuthContext";
@@ -8,13 +8,6 @@ import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import CartDrawer from "@/components/CartDrawer";
 import Toast from "@/components/Toast";
-
-const vazirmatn = Vazirmatn({
-  subsets: ["arabic", "latin"],
-  weight: ["300", "400", "500", "600", "700", "800", "900"],
-  variable: "--font-vazirmatn",
-  display: "swap",
-});
 
 export const metadata: Metadata = {
   title: "تک شاپ | فروشگاه تخصصی محصولات دیجیتال",
@@ -27,7 +20,7 @@ const themeInit = `
   try {
     var stored = localStorage.getItem('theme');
     var prefersLight = window.matchMedia('(prefers-color-scheme: light)').matches;
-    var t = stored || (prefersLight ? 'light' : 'dark');
+    var t = stored === 'light' || stored === 'dark' ? stored : (prefersLight ? 'light' : 'dark');
     document.documentElement.setAttribute('data-theme', t);
     if (t === 'dark') document.documentElement.classList.add('dark');
   } catch(e) {}
@@ -40,19 +33,12 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html
-      lang="fa"
-      dir="rtl"
-      className={vazirmatn.variable}
-      suppressHydrationWarning
-    >
+    <html lang="fa" dir="rtl" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeInit }} />
       </head>
       <body>
         <ThemeProvider>
-          {/* AuthProvider sits outside CartProvider so the cart (and anything
-              nested deeper) can read auth state without prop-drilling. */}
           <AuthProvider>
             <CartProvider>
               <Header />

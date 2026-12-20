@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 import { Loader2, X } from "lucide-react";
 import { apiClient, ApiRequestError } from "@/lib/apiClient";
 import {
+  normalizeMobile,
+  normalizePostalCode,
   validateFullName,
   validateIranianMobile,
   validateAddress,
@@ -81,7 +83,7 @@ export default function AddressFormDialog({
 }: {
   initial?: WithId;
   onClose: () => void;
-  onSaved: () => void | Promise<void>;
+  onSaved: (address: WithId) => void | Promise<void>;
 }) {
   const isEdit = Boolean(initial);
   const [form, setForm] = useState<AddressInput>({
@@ -154,12 +156,18 @@ export default function AddressFormDialog({
     }
     setSubmitting(true);
     try {
-      if (isEdit && initial) {
-        await apiClient.patch(`/user/addresses/${initial.id}`, form);
-      } else {
-        await apiClient.post("/user/addresses", form);
-      }
-      await onSaved();
+      const address = {
+        ...form,
+        phone: normalizeMobile(form.phone),
+        postalCode: normalizePostalCode(form.postalCode),
+      };
+      const saved = initial
+        ? await apiClient.patch<WithId>(
+            `/user/addresses/${initial.id}`,
+            address,
+          )
+        : await apiClient.post<WithId>("/user/addresses", address);
+      await onSaved(saved);
     } catch (err) {
       setFormError(
         err instanceof ApiRequestError ? err.message : "ذخیره آدرس انجام نشد.",
@@ -168,15 +176,6 @@ export default function AddressFormDialog({
       setSubmitting(false);
     }
   };
-
-  const baseInput =
-    "w-full bg-search border rounded-xl px-4 py-3 text-sm text-fg-primary outline-none transition-colors placeholder:text-fg-muted";
-  const inputClass = (err: string | null) =>
-    `${baseInput} ${
-      err
-        ? "border-danger focus:border-danger"
-        : "border-line focus:border-accent"
-    }`;
 
   return (
     <div
@@ -206,27 +205,35 @@ export default function AddressFormDialog({
         <form onSubmit={handleSubmit} className="p-6 space-y-4" noValidate>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm text-fg-secondary mb-1.5">
+              <label
+                htmlFor="AddressFormDialog-fullName"
+                className="block text-sm text-fg-secondary mb-1.5"
+              >
                 نام و نام خانوادگی
               </label>
               <input
+                id="AddressFormDialog-fullName"
                 type="text"
                 value={form.fullName}
                 onChange={(e) => update("fullName", e.target.value)}
                 onBlur={() => mark("fullName")}
                 aria-invalid={!!errors.fullName}
                 maxLength={60}
-                className={inputClass(errors.fullName)}
+                className="form-input"
               />
               {errors.fullName && (
                 <p className="text-xs text-danger mt-1.5">{errors.fullName}</p>
               )}
             </div>
             <div>
-              <label className="block text-sm text-fg-secondary mb-1.5">
+              <label
+                htmlFor="AddressFormDialog-phone"
+                className="block text-sm text-fg-secondary mb-1.5"
+              >
                 شماره تلفن
               </label>
               <input
+                id="AddressFormDialog-phone"
                 type="tel"
                 value={form.phone}
                 onChange={(e) =>
@@ -237,7 +244,7 @@ export default function AddressFormDialog({
                 inputMode="tel"
                 maxLength={15}
                 dir="ltr"
-                className={inputClass(errors.phone)}
+                className="form-input"
                 placeholder="09123456789"
               />
               {errors.phone && (
@@ -247,17 +254,21 @@ export default function AddressFormDialog({
           </div>
 
           <div>
-            <label className="block text-sm text-fg-secondary mb-1.5">
+            <label
+              htmlFor="AddressFormDialog-address"
+              className="block text-sm text-fg-secondary mb-1.5"
+            >
               آدرس کامل
             </label>
             <textarea
+              id="AddressFormDialog-address"
               rows={3}
               value={form.address}
               onChange={(e) => update("address", e.target.value)}
               onBlur={() => mark("address")}
               aria-invalid={!!errors.address}
               maxLength={250}
-              className={`${inputClass(errors.address)} resize-none`}
+              className="form-input resize-none"
             />
             {errors.address && (
               <p className="text-xs text-danger mt-1.5">{errors.address}</p>
@@ -266,10 +277,14 @@ export default function AddressFormDialog({
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div>
-              <label className="block text-sm text-fg-secondary mb-1.5">
+              <label
+                htmlFor="AddressFormDialog-province"
+                className="block text-sm text-fg-secondary mb-1.5"
+              >
                 استان
               </label>
               <select
+                id="AddressFormDialog-province"
                 value={form.province}
                 onChange={(e) => {
                   update("province", e.target.value);
@@ -277,7 +292,7 @@ export default function AddressFormDialog({
                 }}
                 onBlur={() => mark("province")}
                 aria-invalid={!!errors.province}
-                className={inputClass(errors.province)}
+                className="form-input"
               >
                 <option value="">انتخاب استان</option>
                 {PROVINCES.map((p) => (
@@ -291,27 +306,35 @@ export default function AddressFormDialog({
               )}
             </div>
             <div>
-              <label className="block text-sm text-fg-secondary mb-1.5">
+              <label
+                htmlFor="AddressFormDialog-city"
+                className="block text-sm text-fg-secondary mb-1.5"
+              >
                 شهر
               </label>
               <input
+                id="AddressFormDialog-city"
                 type="text"
                 value={form.city}
                 onChange={(e) => update("city", e.target.value)}
                 onBlur={() => mark("city")}
                 aria-invalid={!!errors.city}
                 maxLength={40}
-                className={inputClass(errors.city)}
+                className="form-input"
               />
               {errors.city && (
                 <p className="text-xs text-danger mt-1.5">{errors.city}</p>
               )}
             </div>
             <div>
-              <label className="block text-sm text-fg-secondary mb-1.5">
+              <label
+                htmlFor="AddressFormDialog-postalCode"
+                className="block text-sm text-fg-secondary mb-1.5"
+              >
                 کد پستی
               </label>
               <input
+                id="AddressFormDialog-postalCode"
                 type="text"
                 value={form.postalCode}
                 onChange={(e) =>
@@ -320,9 +343,9 @@ export default function AddressFormDialog({
                 onBlur={() => mark("postalCode")}
                 aria-invalid={!!errors.postalCode}
                 inputMode="numeric"
-                maxLength={10}
+                maxLength={12}
                 dir="ltr"
-                className={inputClass(errors.postalCode)}
+                className="form-input"
               />
               {errors.postalCode && (
                 <p className="text-xs text-danger mt-1.5">
@@ -337,7 +360,7 @@ export default function AddressFormDialog({
               type="checkbox"
               checked={form.isDefault}
               onChange={(e) => update("isDefault", e.target.checked)}
-              className="accent-[var(--accent)]"
+              className="accent-accent"
             />
             <span className="text-sm text-fg-secondary">
               این آدرس به عنوان پیش‌فرض تنظیم شود

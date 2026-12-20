@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { ShoppingCart } from "lucide-react";
 import { useCart } from "@/context/CartContext";
@@ -19,14 +20,11 @@ export default function ProductCard({ product }: { product: Product }) {
   const discount = discountPercent(product.price, product.originalPrice);
 
   return (
-    <Link
-      href={`/products/${product.id}`}
-      className="group flex flex-col bg-bg-card border border-line rounded-2xl overflow-hidden transition-all duration-300 hover:-translate-y-1 hover:shadow-card hover:border-line-hover h-full"
-    >
+    <article className="group relative flex flex-col bg-bg-card border border-line rounded-2xl overflow-hidden transition-all duration-300 hover:-translate-y-1 hover:shadow-card hover:border-line-hover h-full">
       {/* Image */}
       <div className="relative aspect-square overflow-hidden bg-bg-elevated">
         {!imgLoaded && <div className="absolute inset-0 shimmer" />}
-        <img
+        <Image
           src={withBase(product.image)}
           alt={product.name}
           width={400}
@@ -58,7 +56,12 @@ export default function ProductCard({ product }: { product: Product }) {
       {/* Info */}
       <div className="flex flex-col flex-1 p-4 gap-2">
         <h3 className="font-semibold text-fg-primary text-sm leading-tight line-clamp-1">
-          {product.name}
+          <Link
+            href={`/products/${product.id}`}
+            className="after:absolute after:inset-0"
+          >
+            {product.name}
+          </Link>
         </h3>
         <p className="text-xs text-fg-secondary line-clamp-1">
           {product.description}
@@ -87,17 +90,13 @@ export default function ProductCard({ product }: { product: Product }) {
             type="button"
             aria-label="افزودن به سبد خرید"
             disabled={!product.inStock}
-            onClick={(e) => {
-              e.preventDefault();
-              e.stopPropagation();
-              addItem(product);
-            }}
-            className="btn-primary w-9 h-9 rounded-xl flex items-center justify-center shrink-0 active:animate-pulse-scale disabled:opacity-40 disabled:cursor-not-allowed"
+            onClick={() => addItem(product)}
+            className="btn-primary relative w-9 h-9 rounded-xl flex items-center justify-center shrink-0 active:animate-pulse-scale disabled:opacity-40 disabled:cursor-not-allowed"
           >
             <ShoppingCart size={16} />
           </button>
         </div>
       </div>
-    </Link>
+    </article>
   );
 }

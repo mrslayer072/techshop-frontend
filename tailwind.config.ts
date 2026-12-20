@@ -36,7 +36,10 @@ const config: Config = {
           hover: "var(--border-hover)",
         },
         success: rgbVar("--success"),
-        danger: rgbVar("--danger"),
+        danger: {
+          DEFAULT: rgbVar("--danger"),
+          soft: "rgb(var(--danger) / 0.1)",
+        },
         search: rgbVar("--search-bg"),
         chip: {
           bg: "var(--chip-bg)",

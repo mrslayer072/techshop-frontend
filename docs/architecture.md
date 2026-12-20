@@ -1,146 +1,44 @@
 # Architecture
 
-TechShop is a fully static, client-hydrated Next.js site. This document explains how the pieces fit together and why the boundaries are drawn where they are.
+The Next.js App Router exports the storefront to `out/`. The host serves HTML, JavaScript, styles, fonts and WebP files. The browser calls the separate TechShop API for account and order data.
 
----
+## Routes
 
-## Rendering model
+| Route | Data and behavior |
+| --- | --- |
+| `/` | Home search, hero, special offers and category rows |
+| `/products` | Catalog filtering by `category`, `search` and `discount`, with local sorting |
+| `/products/[id]` | One exported page per product ID, including specs and related products |
+| `/cart` | Local quantities, totals and the checkout link |
+| `/login`, `/register` | Authentication with a local return path |
+| `/profile` | Personal details, password, addresses and orders |
+| `/checkout` | Saved addresses, payment selection, final review and order confirmation |
+| `/about`, `/contact` | Store information and contact form |
 
-The project uses `output: "export"` in `next.config.js`, which means every page is pre-rendered to HTML at build time. There is no Node server in production — GitHub Pages serves the contents of `./out` directly.
+## Catalog and API
 
-Consequences that shape the codebase:
+`src/lib/api.ts` searches and filters `src/data/products.ts`. Static product pages use `generateStaticParams`. The catalog can build without an API connection. Changes to products in the admin panel do not automatically update these pages.
 
-- **No `/api` routes.** Anything that looks like an API call goes through `src/lib/api.ts`, which resolves against the static catalog in `src/data/products.ts`.
-- **No runtime image optimization.** `images: { unoptimized: true }` is set and every image in `public/` is served as-is (pre-converted to WebP).
-- **Product detail pages use `generateStaticParams`.** The PDP route in `src/app/products/[id]/` enumerates every product ID at build time so each one becomes its own HTML file.
-- **Every interactive component is a Client Component.** Theme switching, cart state, dropdowns, form validation — all `"use client"`. The App Router's server-component default is still used for the route shell (layout, page) to keep bundles small.
+`src/lib/apiClient.ts` sends JSON to `NEXT_PUBLIC_API_URL`, unwraps the response and handles API errors. Concurrent requests share a token refresh. A rejected refresh clears the expired session. A temporary outage leaves the cached session available.
 
----
+`AuthGate` redirects signed-out shoppers to login before showing profile or checkout. The API enforces access control. Profile and checkout share the address book and dialog.
 
-## Module boundaries
+At review, checkout resolves product slugs, checks quantities and displays current prices. The order request includes database product IDs, quantities, address ID and payment method. The API checks stock and computes the order total. The frontend clears the purchased cart after receiving an order number.
 
-```
-┌──────────────────────────────────────────────────────────┐
-│  src/app/*              Server components (route shells) │
-│  └── render Client components, pass serializable props   │
-└──────────────────────────────────────────────────────────┘
-                             │
-                             ▼
-┌──────────────────────────────────────────────────────────┐
-│  src/components/*       Client components (UI)           │
-│  └── call src/lib/api.ts, read contexts                  │
-└──────────────────────────────────────────────────────────┘
-                             │
-                             ▼
-┌──────────────────────────────────────────────────────────┐
-│  src/lib/api.ts         Async facade                     │
-│  └── reads from src/data/products.ts                     │
-└──────────────────────────────────────────────────────────┘
-```
+## Browser state
 
-The **async facade** in `src/lib/api.ts` is deliberate. Every function returns a `Promise` even though the data is in-memory, so:
+The root layout installs the three providers from `src/context/`. They use `src/lib/browserStorage.ts` to read saved values after hydration, synchronize tabs and fall back to memory when storage is unavailable.
 
-- UI components already handle loading states and async data flow
-- Swapping the catalog for a real REST/GraphQL backend later means editing one file, not rewriting every consumer
+| Provider | Storage key | Contents |
+| --- | --- | --- |
+| Theme | `theme` | Light or dark preference, with a system default |
+| Cart | `techshop_cart_v1` | Product snapshots and quantities, up to 10 units per item |
+| Auth | `techshop_auth_v1` | User profile and rotating access and refresh tokens |
 
----
+The theme script sets the initial HTML theme before hydration. Tailwind uses RGB variables in `src/app/globals.css`, which support opacity modifiers like `bg-bg-primary/60`.
 
-## State
+## Integration limits
 
-Two React Contexts, both in `src/context/`:
-
-### `CartContext`
-
-- `items`, `addItem`, `removeItem`, `updateQuantity`, `clearCart`
-- `isDrawerOpen`, `openDrawer`, `closeDrawer` (the slide-in cart drawer)
-- `toast`, `showToast` (ephemeral "added to cart" toast)
-- Persists `items` to `localStorage` under the key `techshop_cart_v1`
-- Uses a `hydrated` flag to avoid writing before the first read — prevents clobbering saved carts during SSR hydration
-
-### `ThemeContext`
-
-- Reads `localStorage` for the user's preference, falls back to `prefers-color-scheme`
-- Sets `data-theme="dark"` or `"light"` on `<html>`
-- A `mounted` flag defers rendering the toggle icon until after hydration to avoid SSR mismatch
-
-Both providers live in `src/app/layout.tsx`, wrapping `{children}`.
-
----
-
-## Styling
-
-Tailwind with a custom token layer. Tokens are defined as **space-separated RGB triplets** in `globals.css`:
-
-```css
-:root,
-[data-theme="dark"] {
-  --bg-primary: 9 9 11;
-  --accent: 30 86 208;
-  /* … */
-}
-```
-
-and mapped in `tailwind.config.ts`:
-
-```ts
-colors: {
-  "bg-primary": "rgb(var(--bg-primary) / <alpha-value>)",
-  accent: "rgb(var(--accent) / <alpha-value>)",
-  // …
-}
-```
-
-This keeps `bg-bg-primary/60` working for alpha modifiers while still allowing theme swaps via a single attribute on `<html>`.
-
-A handful of tokens (`--accent-soft`, `--border`) bake their alpha into `rgba()` directly because they're only ever used at that one opacity.
-
----
-
-## Routing
-
-App Router, flat where possible:
-
-| Route                | File                                   |
-| -------------------- | -------------------------------------- |
-| `/`                  | `src/app/page.tsx`                     |
-| `/products`          | `src/app/products/page.tsx`            |
-| `/products/[id]`     | `src/app/products/[id]/page.tsx`       |
-| `/cart`              | `src/app/cart/page.tsx`                |
-| `/checkout`          | `src/app/checkout/page.tsx`            |
-| `/about`, `/contact` | `src/app/about/page.tsx`, `…/contact/` |
-
-Category filtering on `/products` uses a query string (`?category=mobiles`) rather than a dynamic segment, so there's only one HTML file to ship.
-
----
-
-## basePath and static assets
-
-On GitHub Pages the site lives under `/techshop/`. The build is configured via `NEXT_PUBLIC_BASE_PATH`:
-
-```js
-const basePath = process.env.NEXT_PUBLIC_BASE_PATH || "";
-const nextConfig = {
-  output: "export",
-  basePath,
-  assetPrefix: basePath || undefined,
-  env: { NEXT_PUBLIC_BASE_PATH: basePath },
-};
-```
-
-Next prefixes `<Link>` hrefs and `next/image` sources automatically. Raw `<img src="/foo.webp">` tags do **not** get prefixed, so the codebase uses a helper:
-
-```ts
-import { withBase } from "@/lib/utils";
-<img src={withBase("/Mobiles/iphone-15.webp")} />;
-```
-
-See `src/lib/utils.ts`.
-
----
-
-## Known limitations
-
-- **Checkout is a demo.** `submitOrder()` returns a fake order number after a 1.2s delay. There is no payment integration.
-- **Catalog is hardcoded.** Every product lives in `src/data/products.ts`. A real build would fetch from a CMS or commerce backend.
-- **No i18n framework.** Persian strings are inlined in components. If a second locale is ever needed, this becomes the single largest refactor.
-- **Cart item cap of 10 per SKU.** Enforced in `CartContext.addItem` / `updateQuantity`. This is a UX guard, not a business rule.
+- Online checkout records the payment method. This repository has no payment gateway.
+- The discount code field has no coupon API. The existing catalog sale prices apply directly.
+- The wishlist button tracks the current page’s selection. The footer social links still need the store’s account URLs.

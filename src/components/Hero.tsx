@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { withBase } from "@/lib/utils";
@@ -7,16 +8,22 @@ export default function Hero() {
     <section>
       {/* Hero image — full width, switches with theme */}
       <div className="w-full overflow-hidden">
-        <img
+        <Image
+          width={1408}
+          height={768}
+          loading="eager"
           src={withBase("/Hero/hero-light.webp")}
           alt="تک شاپ"
-          className="w-full object-cover dark:hidden"
+          className="w-full h-auto object-cover dark:hidden"
           draggable={false}
         />
-        <img
+        <Image
+          width={1408}
+          height={768}
+          loading="eager"
           src={withBase("/Hero/hero-dark.webp")}
           alt="تک شاپ"
-          className="w-full object-cover hidden dark:block"
+          className="w-full h-auto object-cover hidden dark:block"
           draggable={false}
         />
       </div>

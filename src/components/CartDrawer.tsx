@@ -25,7 +25,7 @@ export default function CartDrawer() {
     };
   }, [isDrawerOpen]);
 
-  // Trap focus: close on Escape
+  // Close on Escape.
   useEffect(() => {
     if (!isDrawerOpen) return;
     const handleKey = (e: KeyboardEvent) => {
@@ -50,6 +50,7 @@ export default function CartDrawer() {
       {/* Drawer – from LEFT (RTL) */}
       <div
         role="dialog"
+        inert={!isDrawerOpen}
         aria-label="سبد خرید"
         className={`fixed top-0 left-0 h-full w-[400px] max-w-[90vw] bg-bg-elevated z-[70] shadow-2xl transition-transform duration-300 flex flex-col ${
           isDrawerOpen ? "translate-x-0" : "-translate-x-full"

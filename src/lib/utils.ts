@@ -23,18 +23,17 @@ export function discountPercent(
   return Math.round(((originalPrice - price) / originalPrice) * 100);
 }
 
-export function slugify(input: string): string {
-  return input
-    .trim()
-    .toLowerCase()
-    .replace(/[^a-z0-9\u0600-\u06FF]+/g, "-")
-    .replace(/^-+|-+$/g, "");
+export function getReturnPath(next: string | null): string {
+  // Only allow paths within the storefront after login or registration.
+  if (!next?.startsWith("/") || next.startsWith("//") || /[\\\s]/.test(next)) {
+    return "/profile";
+  }
+  return next;
 }
 
 /**
  * Prefix an absolute public asset path with the configured basePath.
- * Next.js does this automatically for <Link> and next/image, but raw <img>
- * tags and background-image URLs need it applied manually.
+ * Next.js handles links. Image paths supplied by the catalog need the prefix.
  */
 export function withBase(path: string): string {
   const base = process.env.NEXT_PUBLIC_BASE_PATH || "";

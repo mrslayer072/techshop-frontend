@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Send, CheckCircle2, Loader2 } from "lucide-react";
-import { submitContactForm } from "@/lib/api";
+import { apiClient, ApiRequestError } from "@/lib/apiClient";
 import {
   validateName,
   validateEmail,
@@ -27,6 +27,7 @@ export default function ContactForm() {
   });
   const [loading, setLoading] = useState(false);
   const [sent, setSent] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const update = (key: FieldKey, val: string) =>
     setForm((p) => ({ ...p, [key]: val }));
@@ -58,9 +59,19 @@ export default function ContactForm() {
       return;
     }
     setLoading(true);
-    await submitContactForm(form);
-    setLoading(false);
-    setSent(true);
+    setError(null);
+    try {
+      await apiClient.post("/contact", form);
+      setSent(true);
+    } catch (err) {
+      setError(
+        err instanceof ApiRequestError
+          ? err.message
+          : "ارسال پیام انجام نشد. دوباره تلاش کنید.",
+      );
+    } finally {
+      setLoading(false);
+    }
   };
 
   if (sent) {
@@ -93,29 +104,25 @@ export default function ContactForm() {
     );
   }
 
-  // Base + error-state classes pulled out so every field stays consistent.
-  const baseInput =
-    "w-full bg-search border rounded-xl px-4 py-3 text-sm text-fg-primary outline-none transition-colors placeholder:text-fg-muted";
-  const inputClass = (err: string | null) =>
-    `${baseInput} ${
-      err
-        ? "border-danger focus:border-danger"
-        : "border-line focus:border-accent"
-    }`;
-
   return (
     <form onSubmit={handleSubmit} className="space-y-5" noValidate>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
-          <label className="block text-sm text-fg-secondary mb-1.5">نام</label>
+          <label
+            htmlFor="ContactForm-name"
+            className="block text-sm text-fg-secondary mb-1.5"
+          >
+            نام
+          </label>
           <input
+            id="ContactForm-name"
             type="text"
             value={form.name}
             onChange={(e) => update("name", e.target.value)}
             onBlur={() => markTouched("name")}
             aria-invalid={!!errors.name}
             maxLength={50}
-            className={inputClass(errors.name)}
+            className="form-input"
             placeholder="نام شما"
           />
           {errors.name && (
@@ -123,17 +130,21 @@ export default function ContactForm() {
           )}
         </div>
         <div>
-          <label className="block text-sm text-fg-secondary mb-1.5">
+          <label
+            htmlFor="ContactForm-email"
+            className="block text-sm text-fg-secondary mb-1.5"
+          >
             ایمیل
           </label>
           <input
+            id="ContactForm-email"
             type="email"
             value={form.email}
             onChange={(e) => update("email", e.target.value)}
             onBlur={() => markTouched("email")}
             aria-invalid={!!errors.email}
             maxLength={100}
-            className={inputClass(errors.email)}
+            className="form-input"
             placeholder="email@example.com"
             dir="ltr"
           />
@@ -143,15 +154,21 @@ export default function ContactForm() {
         </div>
       </div>
       <div>
-        <label className="block text-sm text-fg-secondary mb-1.5">موضوع</label>
+        <label
+          htmlFor="ContactForm-subject"
+          className="block text-sm text-fg-secondary mb-1.5"
+        >
+          موضوع
+        </label>
         <input
+          id="ContactForm-subject"
           type="text"
           value={form.subject}
           onChange={(e) => update("subject", e.target.value)}
           onBlur={() => markTouched("subject")}
           aria-invalid={!!errors.subject}
           maxLength={100}
-          className={inputClass(errors.subject)}
+          className="form-input"
           placeholder="موضوع پیام"
         />
         {errors.subject && (
@@ -159,15 +176,21 @@ export default function ContactForm() {
         )}
       </div>
       <div>
-        <label className="block text-sm text-fg-secondary mb-1.5">پیام</label>
+        <label
+          htmlFor="ContactForm-message"
+          className="block text-sm text-fg-secondary mb-1.5"
+        >
+          پیام
+        </label>
         <textarea
+          id="ContactForm-message"
           rows={5}
           value={form.message}
           onChange={(e) => update("message", e.target.value)}
           onBlur={() => markTouched("message")}
           aria-invalid={!!errors.message}
           maxLength={1000}
-          className={`${inputClass(errors.message)} resize-none`}
+          className="form-input resize-none"
           placeholder="پیام خود را بنویسید..."
         />
         <div className="flex items-center justify-between mt-1.5">
@@ -177,6 +200,11 @@ export default function ContactForm() {
           </p>
         </div>
       </div>
+      {error && (
+        <p role="alert" className="text-sm text-danger">
+          {error}
+        </p>
+      )}
       <button
         type="submit"
         disabled={loading}

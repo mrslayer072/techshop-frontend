@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import type { Product } from "@/types";
 import { toPersianPrice, withBase } from "@/lib/utils";
@@ -37,7 +38,7 @@ export default function SearchDropdown({
                 className="flex items-center gap-3 px-4 py-3 hover:bg-bg-card-hover transition-colors"
               >
                 <div className="w-11 h-11 rounded-lg overflow-hidden bg-bg-card shrink-0">
-                  <img
+                  <Image
                     src={withBase(p.image)}
                     alt={p.name}
                     className="w-full h-full object-cover"

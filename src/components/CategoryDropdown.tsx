@@ -1,15 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Smartphone, Laptop, Headphones, Tablet, Plug } from "lucide-react";
-
-const CATEGORIES = [
-  { slug: "mobiles", name: "موبایل", Icon: Smartphone },
-  { slug: "laptops", name: "لپ‌تاپ", Icon: Laptop },
-  { slug: "headphones", name: "هدفون", Icon: Headphones },
-  { slug: "tablets", name: "تبلت", Icon: Tablet },
-  { slug: "accessories", name: "لوازم جانبی", Icon: Plug },
-];
+import { CATEGORIES } from "@/data/categories";
 
 export default function CategoryDropdown() {
   return (

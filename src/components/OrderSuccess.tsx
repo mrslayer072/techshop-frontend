@@ -20,8 +20,8 @@ export default function OrderSuccess({ orderNumber }: { orderNumber: string }) {
         </span>
       </p>
       <p className="text-sm text-fg-muted max-w-sm">
-        از خرید شما متشکریم. اطلاعات سفارش به شماره تلفن وارد شده ارسال خواهد
-        شد.
+        از خرید شما متشکریم. می‌توانید وضعیت سفارش را در حساب کاربری خود پیگیری
+        کنید.
       </p>
       <Link
         href="/"

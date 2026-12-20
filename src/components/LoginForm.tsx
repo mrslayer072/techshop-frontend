@@ -8,6 +8,7 @@ import AuthCard from "./AuthCard";
 import { useAuth } from "@/context/AuthContext";
 import { ApiRequestError } from "@/lib/apiClient";
 import { validateEmail } from "@/lib/validation";
+import { getReturnPath } from "@/lib/utils";
 
 export default function LoginForm() {
   const router = useRouter();
@@ -22,7 +23,7 @@ export default function LoginForm() {
 
   // `?next=/somewhere` lets flows like checkout kick users to /login and
   // bounce them back to where they started after a successful sign-in.
-  const next = searchParams?.get("next") || "/profile";
+  const next = getReturnPath(searchParams.get("next"));
 
   // If already signed in, skip the form entirely.
   useEffect(() => {
@@ -48,8 +49,7 @@ export default function LoginForm() {
     }
     setSubmitting(true);
     try {
-      await login(email, password);
-      router.replace(next);
+      await login(email.trim(), password);
     } catch (err) {
       // The backend returns the same generic message for bad-email and
       // bad-password, so we can surface it verbatim without risking
@@ -63,15 +63,6 @@ export default function LoginForm() {
       setSubmitting(false);
     }
   };
-
-  const baseInput =
-    "w-full bg-search border rounded-xl px-4 py-3 text-sm text-fg-primary outline-none transition-colors placeholder:text-fg-muted";
-  const inputClass = (err: string | null) =>
-    `${baseInput} ${
-      err
-        ? "border-danger focus:border-danger"
-        : "border-line focus:border-accent"
-    }`;
 
   return (
     <AuthCard
@@ -91,10 +82,14 @@ export default function LoginForm() {
     >
       <form onSubmit={handleSubmit} className="space-y-4" noValidate>
         <div>
-          <label className="block text-sm text-fg-secondary mb-1.5">
+          <label
+            htmlFor="LoginForm-email"
+            className="block text-sm text-fg-secondary mb-1.5"
+          >
             ایمیل
           </label>
           <input
+            id="LoginForm-email"
             type="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
@@ -102,7 +97,7 @@ export default function LoginForm() {
             aria-invalid={!!errors.email}
             autoComplete="email"
             dir="ltr"
-            className={inputClass(errors.email)}
+            className="form-input"
             placeholder="you@example.com"
           />
           {errors.email && (
@@ -110,17 +105,21 @@ export default function LoginForm() {
           )}
         </div>
         <div>
-          <label className="block text-sm text-fg-secondary mb-1.5">
+          <label
+            htmlFor="LoginForm-password"
+            className="block text-sm text-fg-secondary mb-1.5"
+          >
             رمز عبور
           </label>
           <input
+            id="LoginForm-password"
             type="password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             onBlur={() => setTouched((t) => ({ ...t, password: true }))}
             aria-invalid={!!errors.password}
             autoComplete="current-password"
-            className={inputClass(errors.password)}
+            className="form-input"
             placeholder="••••••••"
           />
           {errors.password && (

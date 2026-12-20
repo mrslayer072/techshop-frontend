@@ -18,7 +18,7 @@ export function toEnglishDigits(input: string): string {
 const stripSeparators = (s: string) => s.replace(/[\s\-()]/g, "");
 
 // Persian + Latin letter class (used for names, cities, etc.)
-const LETTERS_RE = /^[a-zA-Z\u0600-\u06FF\s\u200c]+$/;
+const LETTERS_RE = /^[\p{L}\p{M}\s\u200c]+$/u;
 
 // ───────────────────────── text fields ──────────────────────────
 
@@ -94,22 +94,26 @@ export function validateEmail(value: string): string | null {
 }
 
 // Iranian mobile: 09XXXXXXXXX, +989XXXXXXXXX, 00989XXXXXXXXX
-const IRAN_MOBILE_RE = /^(?:\+98|0098|0)9\d{9}$/;
+export function normalizeMobile(value: string): string {
+  return stripSeparators(toEnglishDigits(value)).replace(/^(?:\+98|0098)/, "0");
+}
 
 export function validateIranianMobile(value: string): string | null {
-  const v = stripSeparators(toEnglishDigits(value));
+  const v = normalizeMobile(value);
   if (!v) return "لطفاً شماره موبایل را وارد کنید";
-  if (!IRAN_MOBILE_RE.test(v))
+  if (!/^09\d{9}$/.test(v))
     return "شماره موبایل معتبر وارد کنید (مثال: ۰۹۱۲۳۴۵۶۷۸۹)";
   return null;
 }
 
 // Iranian postal code: exactly 10 digits.
-const POSTAL_RE = /^\d{10}$/;
+export function normalizePostalCode(value: string): string {
+  return stripSeparators(toEnglishDigits(value));
+}
 
 export function validatePostalCode(value: string): string | null {
-  const v = stripSeparators(toEnglishDigits(value));
+  const v = normalizePostalCode(value);
   if (!v) return "لطفاً کد پستی را وارد کنید";
-  if (!POSTAL_RE.test(v)) return "کد پستی باید دقیقاً ۱۰ رقم باشد";
+  if (!/^\d{10}$/.test(v)) return "کد پستی باید دقیقاً ۱۰ رقم باشد";
   return null;
 }

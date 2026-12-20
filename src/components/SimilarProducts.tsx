@@ -1,9 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import { getRelatedProducts } from "@/lib/api";
 import ProductCard from "./ProductCard";
-import type { Product } from "@/types";
 
 export default function SimilarProducts({
   productId,
@@ -12,11 +10,7 @@ export default function SimilarProducts({
   productId: string;
   categorySlug: string;
 }) {
-  const [products, setProducts] = useState<Product[]>([]);
-
-  useEffect(() => {
-    getRelatedProducts(productId, categorySlug, 6).then(setProducts);
-  }, [productId, categorySlug]);
+  const products = getRelatedProducts(productId, categorySlug);
 
   if (products.length === 0) return null;
 

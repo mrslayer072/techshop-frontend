@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { Trash2 } from "lucide-react";
 import QuantitySelector from "./QuantitySelector";
@@ -24,7 +25,7 @@ export default function CartItemRow({
         onClick={onNavigate}
         className="shrink-0 w-16 h-16 rounded-lg overflow-hidden bg-bg-elevated"
       >
-        <img
+        <Image
           src={withBase(item.image)}
           alt={item.name}
           className="w-full h-full object-cover"
@@ -43,7 +44,7 @@ export default function CartItemRow({
         <span className="text-xs text-fg-secondary tabular">
           {toPersianPrice(item.price)} تومان
         </span>
-        <div className="flex items-center justify-between mt-auto">
+        <div className="flex flex-wrap gap-2 items-center justify-between mt-auto">
           <QuantitySelector
             value={item.quantity}
             onChange={(qty) => onQuantityChange(item.id, qty)}

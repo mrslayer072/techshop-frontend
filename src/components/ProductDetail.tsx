@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useState } from "react";
 import Link from "next/link";
 import { Heart, ShoppingCart, Check, XCircle } from "lucide-react";
@@ -43,7 +44,7 @@ export default function ProductDetail({ product }: { product: Product }) {
         <div className="order-1 md:order-2">
           <div className="relative aspect-square rounded-2xl overflow-hidden bg-bg-card border border-line">
             {!imgLoaded && <div className="absolute inset-0 shimmer" />}
-            <img
+            <Image
               src={withBase(product.image)}
               alt={product.name}
               width={600}
@@ -80,7 +81,7 @@ export default function ProductDetail({ product }: { product: Product }) {
           />
 
           {/* Price */}
-          <div className="flex items-baseline gap-3">
+          <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
             <span className="text-3xl font-bold text-accent-text tabular">
               {toPersianPrice(product.price)}
             </span>
@@ -111,7 +112,7 @@ export default function ProductDetail({ product }: { product: Product }) {
           </p>
 
           {/* Actions */}
-          <div className="flex flex-col sm:flex-row gap-3 pt-2">
+          <div className="flex flex-col sm:flex-row sm:flex-wrap gap-3 pt-2">
             <div className="flex items-center gap-3">
               <QuantitySelector value={qty} onChange={setQty} />
               <button

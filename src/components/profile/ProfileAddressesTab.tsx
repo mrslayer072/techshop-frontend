@@ -1,49 +1,17 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
 import { Loader2, Plus, Pencil, Trash2, Star } from "lucide-react";
 import { apiClient, ApiRequestError } from "@/lib/apiClient";
-import AddressFormDialog, { type AddressInput } from "./AddressFormDialog";
+import AddressFormDialog from "./AddressFormDialog";
+import { useAddresses, type Address } from "./useAddresses";
 
-export interface Address extends AddressInput {
-  id: string;
-  createdAt: string;
-  updatedAt: string;
-}
-
-/**
- * Address book. We fetch on mount and after every mutation, deliberately
- * avoiding optimistic updates — the backend handles the "only one default"
- * rule transactionally, and reading the authoritative list back is
- * cheaper (mentally + at the network level) than replicating that rule
- * here and risking a drift bug.
- */
 export default function ProfileAddressesTab() {
-  const [items, setItems] = useState<Address[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const { addresses: items, loading, error, reload } = useAddresses();
+  const [deleteError, setDeleteError] = useState<string | null>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState<Address | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
-
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const data = await apiClient.get<Address[]>("/user/addresses");
-      setItems(data);
-    } catch (err) {
-      setError(
-        err instanceof ApiRequestError ? err.message : "خطا در دریافت آدرس‌ها",
-      );
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    load();
-  }, [load]);
 
   const openCreate = () => {
     setEditing(null);
@@ -59,10 +27,11 @@ export default function ProfileAddressesTab() {
     if (!confirm("حذف این آدرس؟")) return;
     setBusyId(id);
     try {
+      setDeleteError(null);
       await apiClient.delete(`/user/addresses/${id}`);
-      await load();
+      reload();
     } catch (err) {
-      setError(
+      setDeleteError(
         err instanceof ApiRequestError ? err.message : "خطا در حذف آدرس",
       );
     } finally {
@@ -89,6 +58,11 @@ export default function ProfileAddressesTab() {
         </button>
       </div>
 
+      {deleteError && (
+        <p role="alert" className="text-sm text-danger">
+          {deleteError}
+        </p>
+      )}
       {loading ? (
         <div className="flex items-center justify-center py-12">
           <Loader2 size={24} className="animate-spin text-fg-muted" />
@@ -99,6 +73,9 @@ export default function ProfileAddressesTab() {
           className="text-sm text-danger bg-danger-soft border border-danger/30 rounded-lg px-3 py-2"
         >
           {error}
+          <button type="button" className="mr-3 underline" onClick={reload}>
+            تلاش دوباره
+          </button>
         </div>
       ) : items.length === 0 ? (
         <div className="text-center py-12 text-fg-secondary">
@@ -158,9 +135,10 @@ export default function ProfileAddressesTab() {
         <AddressFormDialog
           initial={editing ?? undefined}
           onClose={() => setDialogOpen(false)}
-          onSaved={async () => {
+          onSaved={() => {
             setDialogOpen(false);
-            await load();
+            setDeleteError(null);
+            reload();
           }}
         />
       )}

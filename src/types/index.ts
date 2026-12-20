@@ -50,21 +50,6 @@ export interface CartItem {
   quantity: number;
 }
 
-export interface ContactFormData {
-  name: string;
-  email: string;
-  subject: string;
-  message: string;
-}
-
-export interface CheckoutFormData {
-  fullName: string;
-  phone: string;
-  address: string;
-  postalCode: string;
-  province: string;
-  city: string;
-  paymentMethod: "online" | "cod";
-}
+export type PaymentMethod = "ONLINE" | "CASH_ON_DELIVERY";
 
 export type SortBy = "newest" | "cheapest" | "expensive" | "popular";

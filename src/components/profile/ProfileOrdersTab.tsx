@@ -1,9 +1,11 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import Image from "next/image";
+import { useEffect, useState } from "react";
 import { Loader2, Package } from "lucide-react";
 import { apiClient, ApiRequestError } from "@/lib/apiClient";
 import { toPersianDigits, toPersianPrice, withBase } from "@/lib/utils";
+import type { PaymentMethod } from "@/types";
 
 type Status = "PENDING" | "CONFIRMED" | "SHIPPED" | "DELIVERED" | "CANCELLED";
 
@@ -20,7 +22,7 @@ interface Order {
   id: string;
   orderNumber: string;
   status: Status;
-  paymentMethod: "ONLINE" | "CASH_ON_DELIVERY";
+  paymentMethod: PaymentMethod;
   total: number;
   notes?: string | null;
   shipFullName: string;
@@ -57,6 +59,7 @@ function formatDate(iso: string): string {
   // in the app. Falls back to the raw ISO string on exotic platforms.
   try {
     return new Intl.DateTimeFormat("fa-IR", {
+      timeZone: "Asia/Tehran",
       year: "numeric",
       month: "long",
       day: "numeric",
@@ -71,24 +74,19 @@ export default function ProfileOrdersTab() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const data = await apiClient.get<Order[]>("/orders?limit=50");
-      setItems(data);
-    } catch (err) {
-      setError(
-        err instanceof ApiRequestError ? err.message : "خطا در دریافت سفارش‌ها",
-      );
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
   useEffect(() => {
-    load();
-  }, [load]);
+    apiClient
+      .get<Order[]>("/orders?limit=50")
+      .then(setItems)
+      .catch((err) =>
+        setError(
+          err instanceof ApiRequestError
+            ? err.message
+            : "خطا در دریافت سفارش‌ها",
+        ),
+      )
+      .finally(() => setLoading(false));
+  }, []);
 
   return (
     <div className="space-y-5">
@@ -145,8 +143,7 @@ export default function ProfileOrdersTab() {
                     className="flex items-center gap-3 px-4 py-3"
                   >
                     <div className="w-12 h-12 rounded-lg overflow-hidden bg-bg-elevated shrink-0">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
+                      <Image
                         src={withBase(it.productImage)}
                         alt={it.productName}
                         className="w-full h-full object-cover"

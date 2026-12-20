@@ -12,7 +12,6 @@ export default function HomeSearch() {
   const [results, setResults] = useState<Product[]>([]);
   const [showDropdown, setShowDropdown] = useState(false);
   const wrapRef = useRef<HTMLDivElement>(null);
-  const debounceRef = useRef<ReturnType<typeof setTimeout>>();
   const router = useRouter();
 
   const doSearch = useCallback(async (q: string) => {
@@ -27,9 +26,8 @@ export default function HomeSearch() {
   }, []);
 
   useEffect(() => {
-    clearTimeout(debounceRef.current);
-    debounceRef.current = setTimeout(() => doSearch(query), 300);
-    return () => clearTimeout(debounceRef.current);
+    const timer = setTimeout(() => doSearch(query.trim()), 300);
+    return () => clearTimeout(timer);
   }, [query, doSearch]);
 
   useEffect(() => {
@@ -45,7 +43,7 @@ export default function HomeSearch() {
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === "Enter" && query.trim()) {
       setShowDropdown(false);
-      router.push(`/products?search=${encodeURIComponent(query)}`);
+      router.push(`/products?search=${encodeURIComponent(query.trim())}`);
     }
     if (e.key === "Escape") setShowDropdown(false);
   };
@@ -70,7 +68,7 @@ export default function HomeSearch() {
           {showDropdown && (
             <SearchDropdown
               results={results}
-              query={query}
+              query={query.trim()}
               onClose={() => setShowDropdown(false)}
             />
           )}

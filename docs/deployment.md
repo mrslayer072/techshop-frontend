@@ -1,100 +1,29 @@
-# Deployment
+# GitHub Pages deployment
 
-TechShop deploys to GitHub Pages. Every push to `main` triggers a build-and-deploy workflow; there are no preview environments.
+The [workflow](../.github/workflows/deploy.yml) builds on pushes to `main` or a manual run. It installs the lockfile with `npm ci`, checks the code and publishes the contents of `out/` to GitHub Pages.
 
-**Live URL:** https://mrslayer072.github.io/techshop/
+## Setup
 
----
+1. Choose **GitHub Actions** as the source under **Settings → Pages**.
+2. Set the repository variable `NEXT_PUBLIC_API_URL` under **Settings → Secrets and variables → Actions → Variables** to the public HTTPS API base, including `/api`. The value is visible in the frontend bundle. Keep secrets out of it.
+3. Allow the Pages origin in the API’s CORS configuration. For this repository the default origin is `https://mrslayer072.github.io`.
+4. Follow [checkout setup](data-model.md#checkout-setup) to match the product catalogs.
+5. Run the workflow and open the Pages URL from the deployment summary.
 
-## Pipeline
+Without an API URL the client defaults to the visitor’s localhost. Authentication, contact and orders need a reachable service. Rebuild whenever the URL changes.
 
-`.github/workflows/deploy.yml` defines two sequential jobs:
+## Paths
 
-### `build`
+The workflow takes the path prefix from the repository name. For this repository the expected site URL is `https://mrslayer072.github.io/techshop-frontend/`. A root deployment or custom domain should set `NEXT_PUBLIC_BASE_PATH` to an empty string.
 
-1. `actions/checkout@v4`
-2. `actions/setup-node@v4` pinned to Node 20, with npm cache
-3. `npm ci` — reproducible install from `package-lock.json`
-4. `npm run build` with `NEXT_PUBLIC_BASE_PATH=/techshop`
-5. `touch out/.nojekyll` — keeps Pages from running Jekyll, which would eat files whose names start with `_`
-6. `actions/upload-pages-artifact@v3` uploads `./out`
+Next.js prefixes routes and compiled assets. Use `withBase()` for local image paths passed to `Image`. Absolute URLs stay unchanged. Product directories use trailing slashes. The workflow adds `.nojekyll` to preserve generated files.
 
-### `deploy`
+## Troubleshooting
 
-1. `actions/deploy-pages@v4` picks up the artifact and publishes it to the `github-pages` environment
-
-Concurrency is set to `group: pages` with `cancel-in-progress: false` so a mid-deploy push queues behind the current deploy instead of canceling it (avoids half-deployed states).
-
-Permissions required on the workflow: `contents: read`, `pages: write`, `id-token: write`.
-
----
-
-## basePath explained
-
-GitHub Pages serves the site from `https://<user>.github.io/<repo>/`, i.e. under a path prefix. Without extra configuration, every absolute link in the app would 404.
-
-`next.config.js` reads `NEXT_PUBLIC_BASE_PATH` at build time:
-
-```js
-const basePath = process.env.NEXT_PUBLIC_BASE_PATH || "";
-const nextConfig = {
-  output: "export",
-  trailingSlash: true,
-  basePath,
-  assetPrefix: basePath || undefined,
-  env: { NEXT_PUBLIC_BASE_PATH: basePath },
-};
-```
-
-Effects:
-
-| Element                          | Prefixed automatically? | Why                                     |
-| -------------------------------- | ----------------------- | --------------------------------------- |
-| `next/link` hrefs                | Yes                     | Next handles via `basePath`             |
-| `next/image` sources             | Yes                     | Next handles via `assetPrefix`          |
-| `<script>`, `<link>` in `<head>` | Yes                     | Emitted by Next's build                 |
-| Raw `<img src="/…">`             | **No**                  | Wrap in `withBase()` from `@/lib/utils` |
-| Raw `<a href="/…">`              | **No**                  | Use `<Link>` instead                    |
-| CSS `url(...)` in globals.css    | **No**                  | Avoid — use component-scoped classes    |
-
-The env var is re-exported so `withBase()` can read it in the browser at runtime.
-
----
-
-## Local production smoke test
-
-```bash
-NEXT_PUBLIC_BASE_PATH=/techshop npm run build
-npx serve out -l 3000
-open http://localhost:3000/techshop/
-```
-
-If `/techshop/` serves the home page and product imagery loads, the deploy will too.
-
----
-
-## Moving to a custom domain or a different path
-
-- **Custom domain (e.g. `techshop.example.com`):** unset the env var so `basePath=""`. Then add `out/CNAME` and the DNS record. Update `deploy.yml` to drop the `NEXT_PUBLIC_BASE_PATH` env.
-- **Different repo name:** update `NEXT_PUBLIC_BASE_PATH` in the workflow to match `/<new-repo-name>`.
-- **User/org site (`<user>.github.io` with no suffix):** set `NEXT_PUBLIC_BASE_PATH=""` and publish from the `main` branch of a repo named `<user>.github.io`.
-
----
-
-## First-time setup (for a fresh fork)
-
-1. In **Settings → Pages**, set **Source** to "GitHub Actions".
-2. In **Settings → Actions → General**, allow workflows to run and allow read/write on the `GITHUB_TOKEN`.
-3. Push to `main`. The first workflow run creates the environment and the URL is printed in the deploy job's output.
-
----
-
-## Failure modes to recognize
-
-| Symptom                                         | Likely cause                                                      |
-| ----------------------------------------------- | ----------------------------------------------------------------- |
-| Everything 404s at `/techshop/`                 | `basePath` missing from build → index.html was emitted at `/`     |
-| Only some images 404                            | Raw `<img>` tag without `withBase()`                              |
-| Files starting with `_next/` appear broken      | `.nojekyll` step didn't run; add `touch out/.nojekyll`            |
-| Deploy runs but URL shows old content           | Pages CDN cache; hard refresh, or wait ~1 minute                  |
-| `Error: Resource not accessible by integration` | Workflow permissions are too narrow — check the three perms above |
+| Symptom | Check |
+| --- | --- |
+| All assets return 404 | Compare the site prefix with the build’s `NEXT_PUBLIC_BASE_PATH`. |
+| Only some images fail | Check exact casing and spaces in `public/` and the path in the catalog. |
+| Account or contact requests fail | Verify the API URL, HTTPS and allowed origin. |
+| A product cannot be ordered | Check its slug and available stock in the API. |
+| Navigation files return 404 on Windows | Run `npm run build` to include the Windows postbuild step. |

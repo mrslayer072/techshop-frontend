@@ -18,24 +18,15 @@ export default function Header() {
   const [scrolled, setScrolled] = useState(false);
   const [catHover, setCatHover] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
-  const hoverTimeout = useRef<ReturnType<typeof setTimeout>>();
+  const hoverTimeout = useRef<ReturnType<typeof setTimeout> | undefined>(
+    undefined,
+  );
   const count = getCartCount();
-  const [prevCount, setPrevCount] = useState(count);
-  const [badgeBounce, setBadgeBounce] = useState(false);
-
   useEffect(() => {
     const handleScroll = () => setScrolled(window.scrollY > 10);
     window.addEventListener("scroll", handleScroll, { passive: true });
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
-
-  useEffect(() => {
-    if (count > prevCount) {
-      setBadgeBounce(true);
-      setTimeout(() => setBadgeBounce(false), 400);
-    }
-    setPrevCount(count);
-  }, [count, prevCount]);
 
   return (
     <>
@@ -62,6 +53,13 @@ export default function Header() {
               </Link>
               <div
                 className="relative"
+                onBlur={(event) => {
+                  if (!event.currentTarget.contains(event.relatedTarget))
+                    setCatHover(false);
+                }}
+                onKeyDown={(event) => {
+                  if (event.key === "Escape") setCatHover(false);
+                }}
                 onMouseEnter={() => {
                   clearTimeout(hoverTimeout.current);
                   setCatHover(true);
@@ -75,6 +73,8 @@ export default function Header() {
               >
                 <button
                   type="button"
+                  aria-expanded={catHover}
+                  onClick={() => setCatHover(true)}
                   className="flex items-center gap-1 text-fg-secondary hover:text-fg-primary transition-colors"
                 >
                   محصولات
@@ -112,7 +112,8 @@ export default function Header() {
               <ShoppingCart size={18} />
               {count > 0 && (
                 <span
-                  className={`absolute -top-1.5 -left-1.5 bg-accent text-white text-[10px] font-bold min-w-[18px] h-[18px] flex items-center justify-center rounded-full tabular ${badgeBounce ? "animate-bounce-in" : ""}`}
+                  key={count}
+                  className="absolute -top-1.5 -left-1.5 bg-accent text-white text-[10px] font-bold min-w-[18px] h-[18px] flex items-center justify-center rounded-full tabular animate-bounce-in"
                 >
                   {toPersianDigits(count)}
                 </span>

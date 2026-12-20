@@ -1,23 +1,8 @@
 "use client";
 
-import {
-  Smartphone,
-  Laptop,
-  Headphones,
-  Tablet,
-  Plug,
-  Filter,
-  X,
-} from "lucide-react";
+import { Filter, X } from "lucide-react";
 import { cn } from "@/lib/utils";
-
-const CATEGORIES = [
-  { slug: "mobiles", name: "موبایل", Icon: Smartphone },
-  { slug: "laptops", name: "لپ‌تاپ", Icon: Laptop },
-  { slug: "headphones", name: "هدفون", Icon: Headphones },
-  { slug: "tablets", name: "تبلت", Icon: Tablet },
-  { slug: "accessories", name: "لوازم جانبی", Icon: Plug },
-];
+import { CATEGORIES } from "@/data/categories";
 
 export default function ProductFilters({
   activeCategory,
@@ -116,6 +101,7 @@ export default function ProductFilters({
         )}
       />
       <div
+        inert={!isMobileOpen}
         className={cn(
           "fixed bottom-0 left-0 right-0 z-50 lg:hidden bg-bg-elevated border-t border-line rounded-t-2xl transition-transform duration-300 max-h-[70vh] overflow-y-auto",
           isMobileOpen ? "translate-y-0" : "translate-y-full",
@@ -124,6 +110,7 @@ export default function ProductFilters({
         <div className="flex items-center justify-between px-5 py-4 border-b border-line">
           <span className="font-bold text-fg-primary">فیلترها</span>
           <button
+            aria-label="بستن فیلترها"
             onClick={onMobileClose}
             className="w-8 h-8 rounded-lg hover:bg-bg-card-hover flex items-center justify-center text-fg-secondary"
           >

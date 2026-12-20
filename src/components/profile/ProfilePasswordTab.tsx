@@ -78,15 +78,6 @@ export default function ProfilePasswordTab() {
     }
   };
 
-  const baseInput =
-    "w-full bg-search border rounded-xl px-4 py-3 text-sm text-fg-primary outline-none transition-colors placeholder:text-fg-muted";
-  const inputClass = (err: string | null) =>
-    `${baseInput} ${
-      err
-        ? "border-danger focus:border-danger"
-        : "border-line focus:border-accent"
-    }`;
-
   return (
     <form onSubmit={handleSubmit} className="space-y-5 max-w-lg" noValidate>
       <div>
@@ -97,34 +88,42 @@ export default function ProfilePasswordTab() {
       </div>
 
       <div>
-        <label className="block text-sm text-fg-secondary mb-1.5">
+        <label
+          htmlFor="ProfilePasswordTab-current"
+          className="block text-sm text-fg-secondary mb-1.5"
+        >
           رمز عبور فعلی
         </label>
         <input
+          id="ProfilePasswordTab-current"
           type="password"
           value={currentPassword}
           onChange={(e) => setCurrent(e.target.value)}
           onBlur={() => setTouched((t) => ({ ...t, current: true }))}
           aria-invalid={!!errors.current}
           autoComplete="current-password"
-          className={inputClass(errors.current)}
+          className="form-input"
         />
         {errors.current && (
           <p className="text-xs text-danger mt-1.5">{errors.current}</p>
         )}
       </div>
       <div>
-        <label className="block text-sm text-fg-secondary mb-1.5">
+        <label
+          htmlFor="ProfilePasswordTab-next"
+          className="block text-sm text-fg-secondary mb-1.5"
+        >
           رمز عبور جدید
         </label>
         <input
+          id="ProfilePasswordTab-next"
           type="password"
           value={newPassword}
           onChange={(e) => setNew(e.target.value)}
           onBlur={() => setTouched((t) => ({ ...t, next: true }))}
           aria-invalid={!!errors.next}
           autoComplete="new-password"
-          className={inputClass(errors.next)}
+          className="form-input"
           placeholder="حداقل ۸ کاراکتر"
         />
         {errors.next && (
@@ -132,17 +131,21 @@ export default function ProfilePasswordTab() {
         )}
       </div>
       <div>
-        <label className="block text-sm text-fg-secondary mb-1.5">
+        <label
+          htmlFor="ProfilePasswordTab-confirm"
+          className="block text-sm text-fg-secondary mb-1.5"
+        >
           تکرار رمز عبور جدید
         </label>
         <input
+          id="ProfilePasswordTab-confirm"
           type="password"
           value={confirm}
           onChange={(e) => setConfirm(e.target.value)}
           onBlur={() => setTouched((t) => ({ ...t, confirm: true }))}
           aria-invalid={!!errors.confirm}
           autoComplete="new-password"
-          className={inputClass(errors.confirm)}
+          className="form-input"
         />
         {errors.confirm && (
           <p className="text-xs text-danger mt-1.5">{errors.confirm}</p>

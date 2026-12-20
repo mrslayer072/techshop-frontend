@@ -1,7 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { User, Lock, MapPin, Package, LogOut } from "lucide-react";
+import {
+  User,
+  Lock,
+  MapPin,
+  Package,
+  LogOut,
+  type LucideIcon,
+} from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import ProfileInfoTab from "./profile/ProfileInfoTab";
 import ProfilePasswordTab from "./profile/ProfilePasswordTab";
@@ -13,7 +20,7 @@ type Tab = "info" | "password" | "addresses" | "orders";
 const TABS: {
   key: Tab;
   label: string;
-  icon: React.ComponentType<{ size?: number }>;
+  icon: LucideIcon;
 }[] = [
   { key: "info", label: "اطلاعات من", icon: User },
   { key: "password", label: "تغییر رمز عبور", icon: Lock },
@@ -21,12 +28,6 @@ const TABS: {
   { key: "orders", label: "سفارش‌ها", icon: Package },
 ];
 
-/**
- * Tabbed profile hub. Tabs are client-side only (no URL state) — the
- * typical user flow is in one session, and a shareable /profile/addresses
- * path would leak intent without buying much UX. Easy to promote to
- * nested routes later if the spec asks for it.
- */
 export default function ProfileShell() {
   const { user, logout } = useAuth();
   const [tab, setTab] = useState<Tab>("info");
@@ -39,7 +40,7 @@ export default function ProfileShell() {
         <h1 className="text-2xl md:text-3xl font-extrabold text-fg-primary">
           حساب کاربری
         </h1>
-        <p className="text-sm text-fg-secondary mt-1">
+        <p className="text-sm text-fg-secondary mt-1 break-words">
           {user.name} • {user.email}
         </p>
       </div>
@@ -77,7 +78,7 @@ export default function ProfileShell() {
         </aside>
 
         {/* Panel */}
-        <section className="bg-bg-card border border-line rounded-2xl p-6">
+        <section className="min-w-0 bg-bg-card border border-line rounded-2xl p-4 sm:p-6">
           {tab === "info" && <ProfileInfoTab />}
           {tab === "password" && <ProfilePasswordTab />}
           {tab === "addresses" && <ProfileAddressesTab />}

@@ -6,6 +6,7 @@ import { useAuth } from "@/context/AuthContext";
 import { apiClient, ApiRequestError } from "@/lib/apiClient";
 import type { StoredUser } from "@/lib/authStorage";
 import {
+  normalizeMobile,
   validateFullName,
   validateIranianMobile,
   toEnglishDigits,
@@ -18,8 +19,8 @@ import {
  */
 export default function ProfileInfoTab() {
   const { user, patchUser } = useAuth();
-  const [name, setName] = useState(user?.name ?? "");
-  const [phone, setPhone] = useState(user?.phone ?? "");
+  const [editedName, setName] = useState<string>();
+  const [editedPhone, setPhone] = useState<string>();
   const [touched, setTouched] = useState({ name: false, phone: false });
   const [submitting, setSubmitting] = useState(false);
   const [success, setSuccess] = useState(false);
@@ -27,15 +28,17 @@ export default function ProfileInfoTab() {
 
   if (!user) return null;
 
+  const name = editedName ?? user.name;
+  const phone = editedPhone ?? user.phone ?? "";
   const rawErrors = {
     name: validateFullName(name),
-    phone: phone ? validateIranianMobile(phone) : null,
+    phone: phone || user.phone ? validateIranianMobile(phone) : null,
   };
   const errors = {
     name: touched.name ? rawErrors.name : null,
     phone: touched.phone ? rawErrors.phone : null,
   };
-  const dirty = name !== user.name || (phone || "") !== (user.phone ?? "");
+  const dirty = name !== user.name || phone !== (user.phone ?? "");
   const isValid = !rawErrors.name && !rawErrors.phone;
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -50,12 +53,13 @@ export default function ProfileInfoTab() {
     try {
       const updated = await apiClient.patch<StoredUser>("/user/profile", {
         name: name.trim(),
-        phone: phone || undefined,
+        phone: normalizeMobile(phone) || undefined,
       });
       // Mirror the response back into context + storage.
       patchUser({ name: updated.name, phone: updated.phone });
+      setName(undefined);
+      setPhone(undefined);
       setSuccess(true);
-      // Auto-dismiss the success chip so it feels alive rather than sticky.
       setTimeout(() => setSuccess(false), 2500);
     } catch (err) {
       setFormError(
@@ -66,27 +70,24 @@ export default function ProfileInfoTab() {
     }
   };
 
-  const baseInput =
-    "w-full bg-search border rounded-xl px-4 py-3 text-sm text-fg-primary outline-none transition-colors placeholder:text-fg-muted disabled:opacity-60";
-  const inputClass = (err: string | null) =>
-    `${baseInput} ${
-      err
-        ? "border-danger focus:border-danger"
-        : "border-line focus:border-accent"
-    }`;
-
   return (
     <form onSubmit={handleSubmit} className="space-y-5 max-w-lg" noValidate>
       <h2 className="text-lg font-bold text-fg-primary">اطلاعات من</h2>
 
       <div>
-        <label className="block text-sm text-fg-secondary mb-1.5">ایمیل</label>
+        <label
+          htmlFor="ProfileInfoTab-email"
+          className="block text-sm text-fg-secondary mb-1.5"
+        >
+          ایمیل
+        </label>
         <input
+          id="ProfileInfoTab-email"
           type="email"
           value={user.email}
           disabled
           dir="ltr"
-          className={`${baseInput} border-line`}
+          className="form-input"
         />
         <p className="text-xs text-fg-muted mt-1.5">
           برای تغییر ایمیل با پشتیبانی تماس بگیرید
@@ -94,10 +95,14 @@ export default function ProfileInfoTab() {
       </div>
 
       <div>
-        <label className="block text-sm text-fg-secondary mb-1.5">
+        <label
+          htmlFor="ProfileInfoTab-name"
+          className="block text-sm text-fg-secondary mb-1.5"
+        >
           نام و نام خانوادگی
         </label>
         <input
+          id="ProfileInfoTab-name"
           type="text"
           value={name}
           onChange={(e) => setName(e.target.value)}
@@ -105,7 +110,7 @@ export default function ProfileInfoTab() {
           aria-invalid={!!errors.name}
           autoComplete="name"
           maxLength={60}
-          className={inputClass(errors.name)}
+          className="form-input"
         />
         {errors.name && (
           <p className="text-xs text-danger mt-1.5">{errors.name}</p>
@@ -113,10 +118,14 @@ export default function ProfileInfoTab() {
       </div>
 
       <div>
-        <label className="block text-sm text-fg-secondary mb-1.5">
+        <label
+          htmlFor="ProfileInfoTab-phone"
+          className="block text-sm text-fg-secondary mb-1.5"
+        >
           شماره تلفن
         </label>
         <input
+          id="ProfileInfoTab-phone"
           type="tel"
           value={phone}
           onChange={(e) => setPhone(toEnglishDigits(e.target.value))}
@@ -126,7 +135,7 @@ export default function ProfileInfoTab() {
           inputMode="tel"
           maxLength={15}
           dir="ltr"
-          className={inputClass(errors.phone)}
+          className="form-input"
           placeholder="09123456789"
         />
         {errors.phone && (

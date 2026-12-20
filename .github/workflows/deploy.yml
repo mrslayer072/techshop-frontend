@@ -22,16 +22,23 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: npm
 
       - name: Install dependencies
         run: npm ci
 
+      - name: Check source
+        run: npm run lint && npm run typecheck
+
       - name: Build
         run: npm run build
         env:
-          NEXT_PUBLIC_BASE_PATH: /techshop
+          NEXT_PUBLIC_BASE_PATH: /${{ github.event.repository.name }}
+          NEXT_PUBLIC_API_URL: ${{ vars.NEXT_PUBLIC_API_URL }}
+
+      - name: Check exported pages
+        run: npm test
 
       - name: Add .nojekyll
         run: touch out/.nojekyll

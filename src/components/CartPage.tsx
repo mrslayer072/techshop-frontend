@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { ShoppingBag, Trash2, ArrowLeft } from "lucide-react";
 import { useState } from "react";
@@ -55,7 +56,7 @@ export default function CartPage() {
                 href={`/products/${item.id}`}
                 className="w-20 h-20 rounded-lg overflow-hidden bg-bg-elevated shrink-0"
               >
-                <img
+                <Image
                   src={withBase(item.image)}
                   alt={item.name}
                   className="w-full h-full object-cover"
@@ -73,7 +74,7 @@ export default function CartPage() {
                 <span className="text-sm text-fg-secondary tabular">
                   {toPersianPrice(item.price)} تومان
                 </span>
-                <div className="flex items-center justify-between mt-auto">
+                <div className="flex flex-wrap gap-2 items-center justify-between mt-auto">
                   <QuantitySelector
                     value={item.quantity}
                     onChange={(qty) => updateQuantity(item.id, qty)}
@@ -119,7 +120,7 @@ export default function CartPage() {
                   type="text"
                   value={discountCode}
                   onChange={(e) => setDiscountCode(e.target.value)}
-                  className="flex-1 bg-search border border-line rounded-lg px-3 py-2 text-sm text-fg-primary outline-none focus:border-accent transition-colors placeholder:text-fg-muted"
+                  className="min-w-0 flex-1 bg-search border border-line rounded-lg px-3 py-2 text-sm text-fg-primary outline-none focus:border-accent transition-colors placeholder:text-fg-muted"
                   placeholder="کد تخفیف"
                   dir="ltr"
                 />

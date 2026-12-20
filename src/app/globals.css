@@ -6,6 +6,10 @@
    consumed by Tailwind's alpha-modifier syntax: rgb(var(--x) / <alpha-value>).
    Tokens that already bake alpha (soft tints, borders) stay as rgba(). */
 
+:root {
+  --font-vazirmatn: "Vazirmatn Variable";
+}
+
 :root,
 [data-theme="dark"] {
   --bg-primary: 9 9 11;
@@ -185,14 +189,21 @@ body {
   scrollbar-width: none;
 }
 
+.form-input {
+  @apply w-full bg-search border border-line rounded-xl px-4 py-3 text-base md:text-sm text-fg-primary outline-none transition-colors placeholder:text-fg-muted focus:border-accent disabled:opacity-60;
+}
+.form-input[aria-invalid="true"] {
+  @apply border-danger;
+}
+
 /* Prevent iOS Safari from auto-zooming on focus.
    iOS zooms in whenever an input's computed font-size is < 16px, so bump
    all form controls to 16px on touch-width viewports. The layout itself
    still uses Tailwind's text-sm everywhere else. */
 @media (max-width: 767px) {
-  input,
-  select,
-  textarea {
+  input[type],
+  select[class],
+  textarea[class] {
     font-size: 16px;
   }
 }

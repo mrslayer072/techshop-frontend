@@ -7,7 +7,9 @@ import { Loader2 } from "lucide-react";
 import AuthCard from "./AuthCard";
 import { useAuth } from "@/context/AuthContext";
 import { ApiRequestError } from "@/lib/apiClient";
+import { getReturnPath } from "@/lib/utils";
 import {
+  normalizeMobile,
   validateEmail,
   validateFullName,
   validateIranianMobile,
@@ -46,7 +48,7 @@ export default function RegisterForm() {
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
 
-  const next = searchParams?.get("next") || "/profile";
+  const next = getReturnPath(searchParams.get("next"));
 
   useEffect(() => {
     if (hydrated && user) router.replace(next);
@@ -83,9 +85,8 @@ export default function RegisterForm() {
         name: form.name.trim(),
         email: form.email.trim(),
         password: form.password,
-        phone: form.phone || undefined,
+        phone: normalizeMobile(form.phone) || undefined,
       });
-      router.replace(next);
     } catch (err) {
       // 409 CONFLICT → email already exists — surface the server message.
       setFormError(
@@ -97,15 +98,6 @@ export default function RegisterForm() {
       setSubmitting(false);
     }
   };
-
-  const baseInput =
-    "w-full bg-search border rounded-xl px-4 py-3 text-sm text-fg-primary outline-none transition-colors placeholder:text-fg-muted";
-  const inputClass = (err: string | null) =>
-    `${baseInput} ${
-      err
-        ? "border-danger focus:border-danger"
-        : "border-line focus:border-accent"
-    }`;
 
   return (
     <AuthCard
@@ -125,10 +117,14 @@ export default function RegisterForm() {
     >
       <form onSubmit={handleSubmit} className="space-y-4" noValidate>
         <div>
-          <label className="block text-sm text-fg-secondary mb-1.5">
+          <label
+            htmlFor="RegisterForm-name"
+            className="block text-sm text-fg-secondary mb-1.5"
+          >
             نام و نام خانوادگی
           </label>
           <input
+            id="RegisterForm-name"
             type="text"
             value={form.name}
             onChange={(e) => update("name", e.target.value)}
@@ -136,7 +132,7 @@ export default function RegisterForm() {
             aria-invalid={!!errors.name}
             autoComplete="name"
             maxLength={60}
-            className={inputClass(errors.name)}
+            className="form-input"
             placeholder="نام کامل"
           />
           {errors.name && (
@@ -144,10 +140,14 @@ export default function RegisterForm() {
           )}
         </div>
         <div>
-          <label className="block text-sm text-fg-secondary mb-1.5">
+          <label
+            htmlFor="RegisterForm-email"
+            className="block text-sm text-fg-secondary mb-1.5"
+          >
             ایمیل
           </label>
           <input
+            id="RegisterForm-email"
             type="email"
             value={form.email}
             onChange={(e) => update("email", e.target.value)}
@@ -155,7 +155,7 @@ export default function RegisterForm() {
             aria-invalid={!!errors.email}
             autoComplete="email"
             dir="ltr"
-            className={inputClass(errors.email)}
+            className="form-input"
             placeholder="you@example.com"
           />
           {errors.email && (
@@ -163,10 +163,14 @@ export default function RegisterForm() {
           )}
         </div>
         <div>
-          <label className="block text-sm text-fg-secondary mb-1.5">
+          <label
+            htmlFor="RegisterForm-phone"
+            className="block text-sm text-fg-secondary mb-1.5"
+          >
             شماره تلفن <span className="text-fg-muted">(اختیاری)</span>
           </label>
           <input
+            id="RegisterForm-phone"
             type="tel"
             value={form.phone}
             onChange={(e) => update("phone", toEnglishDigits(e.target.value))}
@@ -176,7 +180,7 @@ export default function RegisterForm() {
             inputMode="tel"
             maxLength={15}
             dir="ltr"
-            className={inputClass(errors.phone)}
+            className="form-input"
             placeholder="09123456789"
           />
           {errors.phone && (
@@ -184,17 +188,21 @@ export default function RegisterForm() {
           )}
         </div>
         <div>
-          <label className="block text-sm text-fg-secondary mb-1.5">
+          <label
+            htmlFor="RegisterForm-password"
+            className="block text-sm text-fg-secondary mb-1.5"
+          >
             رمز عبور
           </label>
           <input
+            id="RegisterForm-password"
             type="password"
             value={form.password}
             onChange={(e) => update("password", e.target.value)}
             onBlur={() => setTouched((t) => ({ ...t, password: true }))}
             aria-invalid={!!errors.password}
             autoComplete="new-password"
-            className={inputClass(errors.password)}
+            className="form-input"
             placeholder="حداقل ۸ کاراکتر"
           />
           {errors.password && (

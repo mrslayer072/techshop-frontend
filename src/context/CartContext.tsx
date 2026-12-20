@@ -2,141 +2,115 @@
 
 import {
   createContext,
-  useCallback,
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
-  ReactNode,
+  type ReactNode,
 } from "react";
+import { browserStorage } from "@/lib/browserStorage";
 import type { CartItem, Product } from "@/types";
 
-interface CartContextValue {
-  items: CartItem[];
-  isDrawerOpen: boolean;
-  openDrawer: () => void;
-  closeDrawer: () => void;
-  addItem: (product: Product, quantity?: number) => void;
-  removeItem: (id: string) => void;
-  updateQuantity: (id: string, quantity: number) => void;
-  clearCart: () => void;
-  getCartTotal: () => number;
-  getCartCount: () => number;
-  toast: string | null;
-  showToast: (msg: string) => void;
+const cart = browserStorage("techshop_cart_v1");
+
+function readItems(raw: string | null | undefined): CartItem[] {
+  if (!raw) return [];
+  try {
+    const items = JSON.parse(raw);
+    if (!Array.isArray(items)) return [];
+    return items.filter(
+      (item) =>
+        typeof item?.id === "string" &&
+        typeof item.name === "string" &&
+        typeof item.image === "string" &&
+        Number.isFinite(item.price) &&
+        Number.isInteger(item.quantity) &&
+        item.quantity > 0 &&
+        item.quantity <= 10,
+    );
+  } catch {
+    return [];
+  }
 }
 
-const CartContext = createContext<CartContextValue | undefined>(undefined);
-const STORAGE_KEY = "techshop_cart_v1";
+function save(items: CartItem[]) {
+  cart.write(JSON.stringify(items));
+}
 
-export function CartProvider({ children }: { children: ReactNode }) {
-  const [items, setItems] = useState<CartItem[]>([]);
+// Keep items added in another tab while the order request was in flight.
+function removePurchased(purchased: CartItem[]) {
+  const quantities = new Map(purchased.map((item) => [item.id, item.quantity]));
+  const remaining = readItems(cart.read())
+    .map((item) => ({
+      ...item,
+      quantity: item.quantity - (quantities.get(item.id) ?? 0),
+    }))
+    .filter((item) => item.quantity > 0);
+  save(remaining);
+}
+
+function useCartState() {
+  const raw = cart.useValue();
+  const items = useMemo(() => readItems(raw), [raw]);
   const [isDrawerOpen, setDrawerOpen] = useState(false);
-  const [hydrated, setHydrated] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
-  useEffect(() => {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) setItems(JSON.parse(raw));
-    } catch {
-      /* ignore */
-    }
-    setHydrated(true);
-  }, []);
+  useEffect(() => () => clearTimeout(timer.current), []);
 
-  useEffect(() => {
-    if (!hydrated) return;
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
-  }, [items, hydrated]);
+  function showToast(message: string) {
+    clearTimeout(timer.current);
+    setToast(message);
+    timer.current = setTimeout(() => setToast(null), 2200);
+  }
 
-  const showToast = useCallback((msg: string) => {
-    setToast(msg);
-    setTimeout(() => setToast(null), 2200);
-  }, []);
-
-  const addItem = useCallback(
-    (product: Product, quantity: number = 1) => {
-      setItems((prev) => {
-        const existing = prev.find((i) => i.id === product.id);
-        if (existing) {
-          return prev.map((i) =>
-            i.id === product.id
-              ? { ...i, quantity: Math.min(10, i.quantity + quantity) }
-              : i,
-          );
-        }
-        return [
-          ...prev,
-          {
-            id: product.id,
-            name: product.name,
-            price: product.price,
-            image: product.image,
-            quantity: Math.min(10, quantity),
-          },
-        ];
-      });
-      showToast("محصول به سبد اضافه شد");
-    },
-    [showToast],
-  );
-
-  const removeItem = useCallback((id: string) => {
-    setItems((prev) => prev.filter((i) => i.id !== id));
-  }, []);
-
-  const updateQuantity = useCallback((id: string, quantity: number) => {
-    if (quantity < 1) return;
-    setItems((prev) =>
-      prev.map((i) =>
-        i.id === id ? { ...i, quantity: Math.min(10, quantity) } : i,
+  function updateQuantity(id: string, quantity: number) {
+    if (!Number.isInteger(quantity) || quantity < 1) return;
+    save(
+      items.map((item) =>
+        item.id === id ? { ...item, quantity: Math.min(10, quantity) } : item,
       ),
     );
-  }, []);
+  }
 
-  const clearCart = useCallback(() => setItems([]), []);
+  function addItem(product: Product, quantity = 1) {
+    if (!product.inStock || !Number.isInteger(quantity) || quantity < 1) return;
+    const { id, name, price, image } = product;
+    const existing = items.find((item) => item.id === id);
+    if (existing) updateQuantity(id, existing.quantity + quantity);
+    else
+      save([
+        ...items,
+        { id, name, price, image, quantity: Math.min(10, quantity) },
+      ]);
+    showToast("محصول به سبد اضافه شد");
+  }
 
-  const getCartTotal = useCallback(
-    () => items.reduce((sum, i) => sum + i.price * i.quantity, 0),
-    [items],
+  return {
+    items,
+    isDrawerOpen,
+    openDrawer: () => setDrawerOpen(true),
+    closeDrawer: () => setDrawerOpen(false),
+    addItem,
+    removeItem: (id: string) => save(items.filter((item) => item.id !== id)),
+    updateQuantity,
+    clearCart: () => save([]),
+    removePurchased,
+    getCartTotal: () =>
+      items.reduce((sum, item) => sum + item.price * item.quantity, 0),
+    getCartCount: () => items.reduce((sum, item) => sum + item.quantity, 0),
+    toast,
+  };
+}
+
+const CartContext = createContext<ReturnType<typeof useCartState> | null>(null);
+
+export function CartProvider({ children }: { children: ReactNode }) {
+  const cartState = useCartState();
+  return (
+    <CartContext.Provider value={cartState}>{children}</CartContext.Provider>
   );
-
-  const getCartCount = useCallback(
-    () => items.reduce((sum, i) => sum + i.quantity, 0),
-    [items],
-  );
-
-  const value = useMemo(
-    () => ({
-      items,
-      isDrawerOpen,
-      openDrawer: () => setDrawerOpen(true),
-      closeDrawer: () => setDrawerOpen(false),
-      addItem,
-      removeItem,
-      updateQuantity,
-      clearCart,
-      getCartTotal,
-      getCartCount,
-      toast,
-      showToast,
-    }),
-    [
-      items,
-      isDrawerOpen,
-      addItem,
-      removeItem,
-      updateQuantity,
-      clearCart,
-      getCartTotal,
-      getCartCount,
-      toast,
-      showToast,
-    ],
-  );
-
-  return <CartContext.Provider value={value}>{children}</CartContext.Provider>;
 }
 
 export function useCart() {
